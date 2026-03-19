@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HTML收藏器">
+    <link rel="manifest" href="./index (4)改2.webmanifest">
+    <link rel="apple-touch-icon" href="./index (4)改2-icon.svg">
+    <title>HTML收藏器（PWA毛玻璃版）</title>
+    <style>
+        :root {
+            --header-bg-image: none;
+            --page-bg-image: none;
+            --back-btn-image: none;
+            --glass-bg: rgba(255, 255, 255, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.78);
+            --glass-text: #111111;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #333;
+            overflow: hidden;
+            background-color: #f2f2f2;
+            background-image: var(--page-bg-image);
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .screen {
+            width: 100%;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s, visibility 0.25s;
+        }
+
+        .screen.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 1;
+        }
+
+        .header {
+            position: relative;
+            z-index: 15;
+            flex-shrink: 0;
+            padding: 14px 16px;
+            padding-top: 42px;
+            background-color: rgba(255, 255, 255, 0.62);
+            background-image: var(--header-bg-image);
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        /* ▼▼▼ 全站按钮统一毛玻璃风格：半透明白底 + 黑字 ▼▼▼ */
+        button,
+        .btn-mini,
+        .save-btn,
+        .small-btn,
+        .filter-chip {
+            color: var(--glass-text) !important;
+            background: var(--glass-bg) !important;
+            border: 1px solid var(--glass-border) !important;
+            border-radius: 10px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            font-weight: 600;
+        }
+
+        button:hover,
+        .btn-mini:hover,
+        .save-btn:hover,
+        .small-btn:hover,
+        .filter-chip:hover {
+            background: rgba(255, 255, 255, 0.6) !important;
+            transform: translateY(-1px);
+        }
+
+        button:active,
+        .btn-mini:active,
+        .save-btn:active,
+        .small-btn:active,
+        .filter-chip:active {
+            transform: translateY(0);
+            background: rgba(255, 255, 255, 0.5) !important;
+        }
+
+        .btn-mini {
+            font-size: 12px;
+            padding: 7px 10px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .save-btn {
+            font-size: 14px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        .small-btn {
+            font-size: 13px;
+            padding: 8px 10px;
+            cursor: pointer;
+        }
+
+        .back-btn {
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            font-size: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        body.custom-back-icon .back-btn {
+            color: transparent !important;
+            background-image: var(--back-btn-image) !important;
+            background-size: 20px 20px;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .list-container,
+        .form-container {
+            padding: 14px;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .form-group input[type="text"],
+        .form-group textarea,
+        .form-group select,
+        .batch-toolbar select {
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            font-size: 15px;
+            padding: 11px 12px;
+            outline: none;
+            background: rgba(255, 255, 255, 0.65);
+            color: #111;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .form-group input[type="text"]:focus,
+        .form-group textarea:focus,
+        .form-group select:focus,
+        .batch-toolbar select:focus {
+            border-color: #fff;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+        }
+
+        .help-text {
+            margin-top: 6px;
+            color: #555;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .category-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .filter-chip {
+            font-size: 12px;
+            padding: 6px 10px;
+            cursor: pointer;
+            border-radius: 999px;
+        }
+
+        .filter-chip.active {
+            background: rgba(255, 255, 255, 0.7) !important;
+            border-color: rgba(255, 255, 255, 0.95) !important;
+            font-weight: 700;
+        }
+
+        .html-card-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .html-card {
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 14px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+        }
+
+        .html-card-cover {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            background: #fafafa;
+        }
+
+        .html-card-cover iframe {
+            width: 200%;
+            height: 200%;
+            border: 0;
+            transform: scale(0.5);
+            transform-origin: top left;
+            pointer-events: none;
+        }
+
+        .html-card-title {
+            font-size: 14px;
+            color: #111;
+            padding: 8px 10px 5px;
+            font-weight: 700;
+        }
+
+        .html-card-tags {
+            padding: 0 10px 10px;
+            font-size: 12px;
+            color: #333;
+            min-height: 20px;
+        }
+
+        .card-menu-btn {
+            position: absolute;
+            right: 8px;
+            top: 8px;
+            font-size: 12px;
+            padding: 4px 7px;
+            cursor: pointer;
+            z-index: 4;
+        }
+
+        .batch-check {
+            position: absolute;
+            left: 8px;
+            top: 8px;
+            width: 22px;
+            height: 22px;
+            z-index: 4;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        .batch-mode .batch-check {
+            display: inline-flex;
+        }
+
+        .batch-check.checked {
+            background: rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .batch-toolbar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 20;
+            background: rgba(255, 255, 255, 0.5);
+            border-top: 1px solid rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+            display: none;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .batch-toolbar.visible {
+            display: flex;
+        }
+
+        .checkbox-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #222;
+            padding: 8px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.55);
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s, visibility 0.22s;
+            z-index: 1000;
+        }
+
+        .modal.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            width: min(94vw, 520px);
+            max-height: 90vh;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 12px;
+            padding: 14px;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #111;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .row + .row {
+            margin-top: 8px;
+        }
+
+        .row input[type="text"] {
+            flex: 1;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 8px;
+            padding: 9px 10px;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .list-box {
+            margin-top: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.85);
+            font-size: 14px;
+            color: #111;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .empty-tip {
+            color: #555;
+            font-size: 13px;
+            text-align: center;
+            padding: 16px 10px;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .modal-footer button {
+            flex: 1;
+        }
+
+        #html-fullscreen-screen {
+            background: #fff;
+        }
+
+        .fullscreen-iframe {
+            width: 100%;
+            height: 100vh;
+            border: 0;
+            display: block;
+        }
+
+        .fullscreen-hot-back {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 72px;
+            height: 72px;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            color: transparent !important;
+            opacity: 0 !important;
+            z-index: 30;
+            cursor: pointer;
+        }
+
+        @media (max-width: 520px) {
+            .header {
+                padding: 12px;
+                padding-top: 40px;
+            }
+
+            .header-actions {
+                gap: 6px;
+            }
+
+            .btn-mini {
+                font-size: 11px;
+                padding: 7px 9px;
+            }
+
+            .html-card-grid {
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="html-gallery-screen" class="screen active">
+        <div class="header">
+            <button class="back-btn" id="gallery-back-btn" title="返回">‹</button>
+            <span class="header-title">HTML 收藏</span>
+            <div class="header-actions">
+                <button class="btn-mini" id="batch-toggle-btn">批量分类</button>
+                <button class="btn-mini" id="category-manage-btn">分类</button>
+                <button class="btn-mini" id="theme-btn">换肤</button>
+                <button class="btn-mini" id="export-btn">导出</button>
+                <button class="btn-mini" id="import-btn">导入</button>
+                <button class="btn-mini" id="add-html-card-btn">新增</button>
+            </div>
+        </div>
+        <div class="list-container">
+            <div id="category-filters" class="category-filters"></div>
+            <div id="html-card-grid" class="html-card-grid"></div>
+        </div>
+    </div>
+
+    <div id="html-editor-screen" class="screen">
+        <div class="header">
+            <button class="back-btn" id="html-editor-back-btn" title="返回">‹</button>
+            <span class="header-title" id="html-editor-title">新增 HTML</span>
+            <div class="header-actions">
+                <button class="save-btn" id="save-html-card-btn">保存</button>
+            </div>
+        </div>
+        <div class="form-container">
+            <div class="form-group">
+                <label for="html-card-title-input">标题</label>
+                <input type="text" id="html-card-title-input" placeholder="例如：我的日记模板">
+            </div>
+            <div class="form-group">
+                <label for="html-card-content-input">HTML 内容</label>
+                <textarea id="html-card-content-input" rows="14" style="font-family: Consolas, monospace;"></textarea>
+                <div class="help-text">支持直接粘贴完整 HTML 代码。保存后会出现在收藏网格中。</div>
+            </div>
+            <div class="form-group">
+                <label>所属分类（可多选）</label>
+                <div id="editor-category-checkboxes" class="checkbox-list"></div>
+                <div class="help-text">没有分类时可先回到主界面点击“分类”创建分类。</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="html-fullscreen-screen" class="screen">
+        <iframe id="html-fullscreen-iframe" class="fullscreen-iframe"></iframe>
+        <button id="fullscreen-hot-back" class="fullscreen-hot-back" aria-label="返回预览列表"></button>
+    </div>
+
+    <div id="batch-toolbar" class="batch-toolbar">
+        <select id="batch-category-select"></select>
+        <button id="batch-apply-btn">应用到已选</button>
+        <button id="batch-exit-btn">退出</button>
+    </div>
+
+    <div id="html-card-actions-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">卡片操作</div>
+            <div class="modal-footer">
+                <button id="html-action-edit-btn" class="small-btn">编辑</button>
+                <button id="html-action-rename-btn" class="small-btn">重命名</button>
+                <button id="html-action-delete-btn" class="small-btn">删除</button>
+                <button id="html-action-cancel-btn" class="small-btn">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="category-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">分类管理</div>
+            <div class="row">
+                <input type="text" id="new-category-input" placeholder="输入分类名，例如：学习 / 工作 / 灵感">
+                <button id="add-category-btn" class="small-btn">新增</button>
+            </div>
+            <div id="category-list-box" class="list-box"></div>
+            <div class="modal-footer">
+                <button id="category-close-btn" class="small-btn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="theme-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">界面换肤（上传本地图片）</div>
+            <div class="form-group">
+                <label for="header-bg-upload">顶栏背景图片</label>
+                <input type="file" id="header-bg-upload" accept="image/*">
+            </div>
+            <div class="form-group">
+                <label for="page-bg-upload">页面背景图片</label>
+                <input type="file" id="page-bg-upload" accept="image/*">
+            </div>
+            <div class="form-group">
+                <label for="back-icon-upload">返回按键图片</label>
+                <input type="file" id="back-icon-upload" accept="image/*">
+            </div>
+            <div class="help-text">上传后会自动保存到本地浏览器存储。下次打开页面仍然生效。</div>
+            <div class="modal-footer">
+                <button id="theme-reset-btn" class="small-btn">恢复默认皮肤</button>
+                <button id="theme-close-btn" class="small-btn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="import-data-input" accept=".json,application/json" style="display:none;">
+
+    <script>
+        (function () {
+            "use strict";
+
+            const DB_KEY = "html-collector-db-v2";
+            const LEGACY_KEY = "html-collector-cards";
+
+            /* ▼▼▼ PWA 注册：让页面可离线缓存并支持安装 ▼▼▼ */
+            if ("serviceWorker" in navigator) {
+                window.addEventListener("load", function () {
+                    navigator.serviceWorker.register("./index (4)改2-sw.js").catch(function (err) {
+                        console.error("Service Worker 注册失败", err);
+                    });
+                });
+            }
+
+            function createDefaultDB() {
+                return {
+                    cards: [],
+                    categories: [],
+                    settings: {
+                        headerBgImage: "",
+                        pageBgImage: "",
+                        backBtnImage: ""
+                    }
+                };
+            }
+
+            const state = {
+                db: createDefaultDB(),
+                currentFilter: "all",
+                batchMode: false,
+                batchSelectedIds: new Set(),
+                editingId: null
+            };
+
+            const dom = {
+                cardGrid: document.getElementById("html-card-grid"),
+                categoryFilters: document.getElementById("category-filters"),
+                editorCategoryCheckboxes: document.getElementById("editor-category-checkboxes"),
+                htmlEditorTitle: document.getElementById("html-editor-title"),
+                titleInput: document.getElementById("html-card-title-input"),
+                contentInput: document.getElementById("html-card-content-input"),
+                fullscreenIframe: document.getElementById("html-fullscreen-iframe"),
+                batchToggleBtn: document.getElementById("batch-toggle-btn"),
+                batchToolbar: document.getElementById("batch-toolbar"),
+                batchCategorySelect: document.getElementById("batch-category-select"),
+                batchApplyBtn: document.getElementById("batch-apply-btn"),
+                batchExitBtn: document.getElementById("batch-exit-btn"),
+                importDataInput: document.getElementById("import-data-input"),
+                categoryModal: document.getElementById("category-modal"),
+                categoryListBox: document.getElementById("category-list-box"),
+                newCategoryInput: document.getElementById("new-category-input"),
+                themeModal: document.getElementById("theme-modal"),
+                headerBgUpload: document.getElementById("header-bg-upload"),
+                pageBgUpload: document.getElementById("page-bg-upload"),
+                backIconUpload: document.getElementById("back-icon-upload"),
+                actionsModal: document.getElementById("html-card-actions-modal")
+            };
+
+            function showScreen(screenId) {
+                document.querySelectorAll(".screen").forEach(function (screen) {
+                    screen.classList.remove("active");
+                });
+                const next = document.getElementById(screenId);
+                if (next) next.classList.add("active");
+            }
+
+            function escapeHtml(raw) {
+                return String(raw || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function generateId() {
+                return Date.now() + Math.floor(Math.random() * 1000);
+            }
+
+            function saveDB() {
+                localStorage.setItem(DB_KEY, JSON.stringify(state.db));
+            }
+
+            function loadDB() {
+                const nextDB = createDefaultDB();
+                let migrated = false;
+                try {
+                    const raw = localStorage.getItem(DB_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === "object") {
+                            nextDB.cards = Array.isArray(parsed.cards) ? parsed.cards : [];
+                            nextDB.categories = Array.isArray(parsed.categories) ? parsed.categories : [];
+                            const settings = parsed.settings && typeof parsed.settings === "object" ? parsed.settings : {};
+                            nextDB.settings.headerBgImage = String(settings.headerBgImage || "");
+                            nextDB.settings.pageBgImage = String(settings.pageBgImage || "");
+                            nextDB.settings.backBtnImage = String(settings.backBtnImage || "");
+                        }
+                    } else {
+                        const legacyRaw = localStorage.getItem(LEGACY_KEY);
+                        if (legacyRaw) {
+                            const legacyCards = JSON.parse(legacyRaw);
+                            if (Array.isArray(legacyCards)) {
+                                nextDB.cards = legacyCards.map(function (item) {
+                                    return {
+                                        id: Number(item.id) || generateId(),
+                                        title: String(item.title || "未命名"),
+                                        content: String(item.content || ""),
+                                        categoryIds: [],
+                                        updatedAt: Number(item.updatedAt) || Date.now()
+                                    };
+                                });
+                                migrated = true;
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error("读取本地数据失败", err);
+                }
+                state.db = nextDB;
+                if (migrated) saveDB();
+            }
+
+            function applyTheme() {
+                const rootStyle = document.documentElement.style;
+                const settings = state.db.settings || {};
+                rootStyle.setProperty("--header-bg-image", settings.headerBgImage ? "url(\"" + settings.headerBgImage + "\")" : "none");
+                rootStyle.setProperty("--page-bg-image", settings.pageBgImage ? "url(\"" + settings.pageBgImage + "\")" : "none");
+                rootStyle.setProperty("--back-btn-image", settings.backBtnImage ? "url(\"" + settings.backBtnImage + "\")" : "none");
+                if (settings.backBtnImage) {
+                    document.body.classList.add("custom-back-icon");
+                } else {
+                    document.body.classList.remove("custom-back-icon");
+                }
+            }
+
+            function getCategoryNameById(id) {
+                const target = state.db.categories.find(function (item) { return item.id === id; });
+                return target ? target.name : "";
+            }
+
+            function cardPassFilter(card) {
+                if (state.currentFilter === "all") return true;
+                const categoryIds = Array.isArray(card.categoryIds) ? card.categoryIds : [];
+                return categoryIds.includes(state.currentFilter);
+            }
+
+            function renderFilters() {
+                const allBtnClass = state.currentFilter === "all" ? "filter-chip active" : "filter-chip";
+                const html = ["<button class=\"" + allBtnClass + "\" data-filter-id=\"all\">全部</button>"];
+                state.db.categories.forEach(function (cat) {
+                    const cls = state.currentFilter === cat.id ? "filter-chip active" : "filter-chip";
+                    html.push("<button class=\"" + cls + "\" data-filter-id=\"" + cat.id + "\">" + escapeHtml(cat.name) + "</button>");
+                });
+                dom.categoryFilters.innerHTML = html.join("");
+            }
+
+            function renderBatchCategorySelect() {
+                const html = ["<option value=\"\">清空分类</option>"];
+                state.db.categories.forEach(function (cat) {
+                    html.push("<option value=\"" + cat.id + "\">" + escapeHtml(cat.name) + "</option>");
+                });
+                dom.batchCategorySelect.innerHTML = html.join("");
+            }
+
+            function renderEditorCategoryCheckboxes(selectedCategoryIds) {
+                const selectedSet = new Set(Array.isArray(selectedCategoryIds) ? selectedCategoryIds : []);
+                if (state.db.categories.length === 0) {
+                    dom.editorCategoryCheckboxes.innerHTML = "<div class=\"empty-tip\">暂无分类，请先在主界面点击“分类”新增。</div>";
+                    return;
+                }
+                dom.editorCategoryCheckboxes.innerHTML = state.db.categories.map(function (cat) {
+                    const checked = selectedSet.has(cat.id) ? "checked" : "";
+                    return "<label class=\"checkbox-item\"><input type=\"checkbox\" data-editor-category-id=\"" + cat.id + "\" " + checked + "><span>" + escapeHtml(cat.name) + "</span></label>";
+                }).join("");
+            }
+
+            function renderGrid() {
+                const cards = state.db.cards.slice().sort(function (a, b) {
+                    return (b.updatedAt || 0) - (a.updatedAt || 0);
+                }).filter(cardPassFilter);
+
+                if (cards.length === 0) {
+                    dom.cardGrid.innerHTML = "<div class=\"empty-tip\" style=\"grid-column:1 / -1;\">当前没有收藏内容，点击“新增”开始添加。</div>";
+                    return;
+                }
+                dom.cardGrid.classList.toggle("batch-mode", state.batchMode);
+
+                dom.cardGrid.innerHTML = cards.map(function (card) {
+                    const categoryIds = Array.isArray(card.categoryIds) ? card.categoryIds : [];
+                    const tags = categoryIds.map(getCategoryNameById).filter(Boolean).join(" / ");
+                    const selected = state.batchSelectedIds.has(card.id) ? "checked" : "";
+                    const checkedMark = state.batchSelectedIds.has(card.id) ? "✓" : "";
+                    return (
+                        "<div class=\"html-card\" data-id=\"" + card.id + "\">" +
+                            "<button class=\"batch-check " + selected + "\" data-batch-check=\"" + card.id + "\">" + checkedMark + "</button>" +
+                            "<button class=\"card-menu-btn\" data-card-menu-id=\"" + card.id + "\">•••</button>" +
+                            "<div class=\"html-card-cover\"><iframe sandbox=\"allow-same-origin\" referrerpolicy=\"no-referrer\" srcdoc=\"" + escapeHtml(card.content || "") + "\"></iframe></div>" +
+                            "<div class=\"html-card-title\">" + escapeHtml(card.title || "未命名") + "</div>" +
+                            "<div class=\"html-card-tags\">" + (tags ? ("分类：" + escapeHtml(tags)) : "未分类") + "</div>" +
+                        "</div>"
+                    );
+                }).join("");
+            }
+
+            function renderCategoryListModal() {
+                if (state.db.categories.length === 0) {
+                    dom.categoryListBox.innerHTML = "<div class=\"empty-tip\">暂无分类</div>";
+                    return;
+                }
+                dom.categoryListBox.innerHTML = state.db.categories.map(function (cat) {
+                    return "<div class=\"list-item\"><span>" + escapeHtml(cat.name) + "</span><button class=\"small-btn\" data-delete-category-id=\"" + cat.id + "\">删除</button></div>";
+                }).join("");
+            }
+
+            function openModal(modalEl) { modalEl.classList.add("visible"); }
+            function closeModal(modalEl) { modalEl.classList.remove("visible"); }
+
+            function showHome() {
+                alert("这是独立 HTML 收藏器，你可直接关闭窗口返回原应用。");
+            }
+
+            function enterBatchMode() {
+                state.batchMode = true;
+                state.batchSelectedIds.clear();
+                dom.batchToolbar.classList.add("visible");
+                dom.batchToggleBtn.textContent = "批量中";
+                renderBatchCategorySelect();
+                renderGrid();
+            }
+
+            function exitBatchMode() {
+                state.batchMode = false;
+                state.batchSelectedIds.clear();
+                dom.batchToolbar.classList.remove("visible");
+                dom.batchToggleBtn.textContent = "批量分类";
+                renderGrid();
+            }
+
+            function openEditorByItem(item) {
+                state.editingId = item ? item.id : null;
+                dom.htmlEditorTitle.textContent = item ? "编辑 HTML" : "新增 HTML";
+                dom.titleInput.value = item ? item.title : "";
+                dom.contentInput.value = item ? item.content : "";
+                renderEditorCategoryCheckboxes(item ? item.categoryIds : []);
+                showScreen("html-editor-screen");
+            }
+
+            function collectEditorCategoryIds() {
+                const checked = document.querySelectorAll("input[data-editor-category-id]:checked");
+                return Array.from(checked).map(function (node) {
+                    return node.getAttribute("data-editor-category-id");
+                }).filter(Boolean);
+            }
+
+            function exportAllData() {
+                const payload = {
+                    version: 2,
+                    exportedAt: new Date().toISOString(),
+                    db: state.db
+                };
+                const jsonText = JSON.stringify(payload, null, 2);
+                const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
+                const link = document.createElement("a");
+                const filename = "html-collector-export-" + Date.now() + ".json";
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+                alert("导出成功，已下载：" + filename);
+            }
+
+            function importAllDataFromText(text) {
+                let parsed;
+                try {
+                    parsed = JSON.parse(text);
+                } catch (err) {
+                    alert("导入失败：JSON 格式不正确。");
+                    return;
+                }
+
+                const next = createDefaultDB();
+                if (Array.isArray(parsed)) {
+                    next.cards = parsed.map(function (item) {
+                        return {
+                            id: Number(item.id) || generateId(),
+                            title: String(item.title || "未命名"),
+                            content: String(item.content || ""),
+                            categoryIds: [],
+                            updatedAt: Number(item.updatedAt) || Date.now()
+                        };
+                    });
+                } else if (parsed && typeof parsed === "object") {
+                    const db = parsed.db && typeof parsed.db === "object" ? parsed.db : parsed;
+                    next.cards = Array.isArray(db.cards) ? db.cards.map(function (item) {
+                        return {
+                            id: Number(item.id) || generateId(),
+                            title: String(item.title || "未命名"),
+                            content: String(item.content || ""),
+                            categoryIds: Array.isArray(item.categoryIds) ? item.categoryIds : [],
+                            updatedAt: Number(item.updatedAt) || Date.now()
+                        };
+                    }) : [];
+                    next.categories = Array.isArray(db.categories) ? db.categories.map(function (cat) {
+                        return { id: String(cat.id || ("cat_" + generateId())), name: String(cat.name || "未命名分类") };
+                    }) : [];
+                    const st = db.settings && typeof db.settings === "object" ? db.settings : {};
+                    next.settings.headerBgImage = String(st.headerBgImage || "");
+                    next.settings.pageBgImage = String(st.pageBgImage || "");
+                    next.settings.backBtnImage = String(st.backBtnImage || "");
+                } else {
+                    alert("导入失败：识别不到有效数据结构。");
+                    return;
+                }
+
+                const ok = confirm("导入会覆盖当前收藏数据，确定继续吗？");
+                if (!ok) return;
+
+                state.db = next;
+                saveDB();
+                applyTheme();
+                state.currentFilter = "all";
+                exitBatchMode();
+                renderFilters();
+                renderBatchCategorySelect();
+                renderGrid();
+                alert("导入完成。");
+            }
+
+            function readFileToDataURL(file, callback) {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function () { callback(String(reader.result || "")); };
+                reader.readAsDataURL(file);
+            }
+
+            function bindEvents() {
+                document.getElementById("gallery-back-btn").onclick = showHome;
+                document.getElementById("add-html-card-btn").onclick = function () { openEditorByItem(null); };
+                document.getElementById("html-editor-back-btn").onclick = function () { showScreen("html-gallery-screen"); };
+                document.getElementById("fullscreen-hot-back").onclick = function () { showScreen("html-gallery-screen"); };
+
+                document.getElementById("save-html-card-btn").onclick = function () {
+                    const title = dom.titleInput.value.trim() || "未命名";
+                    const content = dom.contentInput.value;
+                    const categoryIds = collectEditorCategoryIds();
+                    if (state.editingId) {
+                        state.db.cards = state.db.cards.map(function (card) {
+                            if (card.id === state.editingId) {
+                                return { id: card.id, title: title, content: content, categoryIds: categoryIds, updatedAt: Date.now() };
+                            }
+                            return card;
+                        });
+                    } else {
+                        state.db.cards.push({ id: generateId(), title: title, content: content, categoryIds: categoryIds, updatedAt: Date.now() });
+                    }
+                    saveDB();
+                    renderGrid();
+                    showScreen("html-gallery-screen");
+                    alert("已保存。");
+                };
+
+                dom.cardGrid.addEventListener("click", function (event) {
+                    const menuBtn = event.target.closest("[data-card-menu-id]");
+                    if (menuBtn) {
+                        const id = Number(menuBtn.getAttribute("data-card-menu-id"));
+                        if (id) {
+                            dom.actionsModal.dataset.id = String(id);
+                            openModal(dom.actionsModal);
+                        }
+                        return;
+                    }
+                    const card = event.target.closest(".html-card");
+                    if (!card) return;
+                    const id = Number(card.getAttribute("data-id"));
+                    if (!id) return;
+
+                    if (state.batchMode) {
+                        if (state.batchSelectedIds.has(id)) state.batchSelectedIds.delete(id);
+                        else state.batchSelectedIds.add(id);
+                        renderGrid();
+                        return;
+                    }
+                    const item = state.db.cards.find(function (c) { return c.id === id; });
+                    if (!item) return;
+                    dom.fullscreenIframe.setAttribute("srcdoc", item.content || "");
+                    showScreen("html-fullscreen-screen");
+                });
+
+                dom.categoryFilters.addEventListener("click", function (event) {
+                    const btn = event.target.closest("[data-filter-id]");
+                    if (!btn) return;
+                    state.currentFilter = btn.getAttribute("data-filter-id") || "all";
+                    renderFilters();
+                    renderGrid();
+                });
+
+                dom.batchToggleBtn.onclick = function () {
+                    if (state.batchMode) exitBatchMode();
+                    else {
+                        if (state.db.cards.length === 0) {
+                            alert("暂无可批量处理的卡片。");
+                            return;
+                        }
+                        enterBatchMode();
+                    }
+                };
+
+                dom.batchExitBtn.onclick = function () { exitBatchMode(); };
+                dom.batchApplyBtn.onclick = function () {
+                    if (state.batchSelectedIds.size === 0) {
+                        alert("请先选择至少一张卡片。");
+                        return;
+                    }
+                    const selectedCategoryId = dom.batchCategorySelect.value || "";
+                    state.db.cards = state.db.cards.map(function (card) {
+                        if (!state.batchSelectedIds.has(card.id)) return card;
+                        return { id: card.id, title: card.title, content: card.content, categoryIds: selectedCategoryId ? [selectedCategoryId] : [], updatedAt: Date.now() };
+                    });
+                    saveDB();
+                    renderGrid();
+                    alert("批量分类完成。");
+                };
+
+                document.getElementById("category-manage-btn").onclick = function () {
+                    renderCategoryListModal();
+                    openModal(dom.categoryModal);
+                };
+                document.getElementById("category-close-btn").onclick = function () { closeModal(dom.categoryModal); };
+                document.getElementById("add-category-btn").onclick = function () {
+                    const name = dom.newCategoryInput.value.trim();
+                    if (!name) {
+                        alert("分类名不能为空。");
+                        return;
+                    }
+                    const exists = state.db.categories.some(function (cat) { return cat.name === name; });
+                    if (exists) {
+                        alert("该分类已存在。");
+                        return;
+                    }
+                    state.db.categories.push({ id: "cat_" + generateId(), name: name });
+                    dom.newCategoryInput.value = "";
+                    saveDB();
+                    renderCategoryListModal();
+                    renderFilters();
+                    renderBatchCategorySelect();
+                    renderEditorCategoryCheckboxes(collectEditorCategoryIds());
+                };
+
+                dom.categoryListBox.addEventListener("click", function (event) {
+                    const btn = event.target.closest("[data-delete-category-id]");
+                    if (!btn) return;
+                    const id = btn.getAttribute("data-delete-category-id");
+                    if (!id) return;
+                    const ok = confirm("删除分类后，相关卡片会变成未分类，是否继续？");
+                    if (!ok) return;
+
+                    state.db.categories = state.db.categories.filter(function (cat) { return cat.id !== id; });
+                    state.db.cards = state.db.cards.map(function (card) {
+                        return {
+                            id: card.id,
+                            title: card.title,
+                            content: card.content,
+                            categoryIds: (card.categoryIds || []).filter(function (cid) { return cid !== id; }),
+                            updatedAt: card.updatedAt || Date.now()
+                        };
+                    });
+                    if (state.currentFilter === id) state.currentFilter = "all";
+                    saveDB();
+                    renderCategoryListModal();
+                    renderFilters();
+                    renderBatchCategorySelect();
+                    renderGrid();
+                });
+
+                document.getElementById("theme-btn").onclick = function () { openModal(dom.themeModal); };
+                document.getElementById("theme-close-btn").onclick = function () { closeModal(dom.themeModal); };
+                document.getElementById("theme-reset-btn").onclick = function () {
+                    const ok = confirm("确定恢复默认皮肤吗？");
+                    if (!ok) return;
+                    state.db.settings.headerBgImage = "";
+                    state.db.settings.pageBgImage = "";
+                    state.db.settings.backBtnImage = "";
+                    saveDB();
+                    applyTheme();
+                    alert("已恢复默认皮肤。");
+                };
+
+                dom.headerBgUpload.onchange = function (event) {
+                    const file = event.target.files && event.target.files[0];
+                    readFileToDataURL(file, function (dataUrl) {
+                        state.db.settings.headerBgImage = dataUrl;
+                        saveDB();
+                        applyTheme();
+                    });
+                };
+                dom.pageBgUpload.onchange = function (event) {
+                    const file = event.target.files && event.target.files[0];
+                    readFileToDataURL(file, function (dataUrl) {
+                        state.db.settings.pageBgImage = dataUrl;
+                        saveDB();
+                        applyTheme();
+                    });
+                };
+                dom.backIconUpload.onchange = function (event) {
+                    const file = event.target.files && event.target.files[0];
+                    readFileToDataURL(file, function (dataUrl) {
+                        state.db.settings.backBtnImage = dataUrl;
+                        saveDB();
+                        applyTheme();
+                    });
+                };
+
+                document.getElementById("export-btn").onclick = exportAllData;
+                document.getElementById("import-btn").onclick = function () {
+                    dom.importDataInput.value = "";
+                    dom.importDataInput.click();
+                };
+                dom.importDataInput.onchange = function (event) {
+                    const file = event.target.files && event.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = function () { importAllDataFromText(String(reader.result || "")); };
+                    reader.readAsText(file, "utf-8");
+                };
+
+                document.getElementById("html-action-cancel-btn").onclick = function () { closeModal(dom.actionsModal); };
+                document.getElementById("html-action-edit-btn").onclick = function () {
+                    const id = Number(dom.actionsModal.dataset.id || "");
+                    if (!id) return;
+                    const item = state.db.cards.find(function (card) { return card.id === id; });
+                    if (!item) return;
+                    closeModal(dom.actionsModal);
+                    openEditorByItem(item);
+                };
+                document.getElementById("html-action-rename-btn").onclick = function () {
+                    const id = Number(dom.actionsModal.dataset.id || "");
+                    if (!id) return;
+                    const item = state.db.cards.find(function (card) { return card.id === id; });
+                    if (!item) return;
+                    const name = prompt("输入新标题：", item.title || "");
+                    if (name === null) return;
+                    item.title = name.trim() || "未命名";
+                    item.updatedAt = Date.now();
+                    saveDB();
+                    renderGrid();
+                    closeModal(dom.actionsModal);
+                };
+                document.getElementById("html-action-delete-btn").onclick = function () {
+                    const id = Number(dom.actionsModal.dataset.id || "");
+                    if (!id) return;
+                    const ok = confirm("确定删除该 HTML 吗？该操作不可恢复。");
+                    if (!ok) return;
+                    state.db.cards = state.db.cards.filter(function (card) { return card.id !== id; });
+                    saveDB();
+                    renderGrid();
+                    closeModal(dom.actionsModal);
+                };
+
+                document.querySelectorAll(".modal").forEach(function (modal) {
+                    modal.addEventListener("click", function (event) {
+                        if (event.target === modal) closeModal(modal);
+                    });
+                });
+            }
+
+            function init() {
+                loadDB();
+                applyTheme();
+                renderFilters();
+                renderBatchCategorySelect();
+                renderGrid();
+                bindEvents();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
